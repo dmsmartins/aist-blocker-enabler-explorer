@@ -44,7 +44,7 @@
     <p class="feedback-intro">Help us improve the questionnaire. This does not affect your assessment score.</p>
     <div id="question-stars"></div><label for="question-change">What would you change about this question? (optional)</label><textarea id="question-change" rows="3" maxlength="2000">${change}</textarea><div class="feedback-actions"><button type="button" id="feedback-clear">Clear ratings</button><button type="button" id="feedback-retry">Retry</button></div>
     <p class="feedback-status" role="status" data-feedback-status=""></p>
-    <small>Ratings, your suggested change and an anonymous answered/not-answered flag are shared with the research team. Your maturity scores, assessment notes and name stay in this browser.</small></details>`;}
+    <small>Ratings, your suggested change and an anonymous answered/not-answered flag are shared with the research team. Your maturity answers and identification are shared only if you explicitly submit the assessment.</small></details>`;}
   function mount(session,questionId){
     const record=getRecord(session), box=document.getElementById('question-stars');if(!box)return;
     const status=document.querySelector('[data-feedback-status]');status.dataset.feedbackStatus=session.assessment_id;

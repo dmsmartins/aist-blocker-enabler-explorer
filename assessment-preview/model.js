@@ -59,7 +59,7 @@
     }
     next.source_quick_assessment_id = prior.assessment_id;
     next.scoring_basis = prior.scoring_basis;
-    for (const field of ['created_at','assessment_name','entity_id','entity_name','scope','target_scale','author','assessment_date']) if (prior[field] !== undefined) next[field] = prior[field];
+    for (const field of ['created_at','assessment_name','entity_id','entity_name','scope','target_scale','author','assessment_date','company_name','assessor_name']) if (prior[field] !== undefined) next[field] = prior[field];
     next.current_step = Math.max(0, expert.questions.findIndex(q => !quick.questions.some(x => x.question_id === q.question_id)));
     return next;
   }
@@ -76,7 +76,7 @@
   }
   function exportAnswers(c,s,timestamp) {
     const q=questionnaire(c,s);
-    return {schema_version:'1.0',exported_at:timestamp,assessment_id:s.assessment_id,assessment_name:s.assessment_name||'',assessment_type:s.assessment_type,mode:s.mode,catalog_version:s.catalog_version,questionnaire_version:s.questionnaire_version,completed_at:s.completed_at||null,recovery:{current_step:s.current_step,created_at:s.created_at,maps_version:s.maps_version},answers:q.questions.map(question=>{
+    return {schema_version:'1.0',exported_at:timestamp,assessment_id:s.assessment_id,assessment_name:s.assessment_name||'',company_name:s.company_name||'',assessor_name:s.assessor_name||'',assessment_type:s.assessment_type,mode:s.mode,catalog_version:s.catalog_version,questionnaire_version:s.questionnaire_version,completed_at:s.completed_at||null,recovery:{current_step:s.current_step,created_at:s.created_at,maps_version:s.maps_version},answers:q.questions.map(question=>{
       const a=s.answers[question.question_id];
       return {question_id:question.question_id,question:question.text,blocker_ids:question.blocker_ids,maturity_level:a.score,response_state:a.response_state||(a.score!==null?'rated':a.applicability==='not_applicable'?'not_applicable':'unanswered'),evidence:a.evidence,not_applicable_reason:a.na_reason};
     })};
@@ -90,6 +90,7 @@
     assert(q,'The questionnaire version is not available.');
     assert(text(x.assessment_id)&&x.assessment_id.length<=100,'Invalid assessment ID.');
     assert(x.assessment_name===undefined||typeof x.assessment_name==='string'&&x.assessment_name.length<=160,'Invalid assessment name.');
+    for(const field of ['company_name','assessor_name']) assert(x[field]===undefined||typeof x[field]==='string'&&x[field].length<=160,'Invalid identification.');
     assert(x.answers.length===q.questions.length,'Invalid answer count.');
     const rows=new Map();
     for(const a of x.answers){
@@ -100,6 +101,8 @@
     const s=create(c,q,id||x.assessment_id,validDate(x.recovery?.created_at)?x.recovery.created_at:validDate(x.exported_at)?x.exported_at:timestamp);
     s.scoring_basis='self_report_preview';
     if(x.assessment_name)s.assessment_name=x.assessment_name;
+    if(x.company_name!==undefined)s.company_name=x.company_name;
+    if(x.assessor_name!==undefined)s.assessor_name=x.assessor_name;
     s.updated_at=timestamp;
     for(const question of q.questions){
       const a=rows.get(question.question_id);

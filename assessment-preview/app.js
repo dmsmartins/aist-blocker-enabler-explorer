@@ -209,6 +209,10 @@
       <p class="eyebrow">${esc(title(q))}</p><h1 id="profile-title">${session.assessment_name?esc(session.assessment_name):'Your scalability profile'}</h1>
       <p class="muted">Created ${esc(session.created_at.slice(0,10))}${session.completed_at?` · Completed ${esc(session.completed_at.slice(0,10))}`:''}</p>
       <section class="panel completion-panel" role="status">${session.completed_at?'<strong>Assessment completed</strong><p>Your answers are saved in this browser. Download your JSON to share them.</p>':'<strong>Review your answers and complete the assessment</strong><p>Your answers are saved in this browser.</p><button id="complete-assessment" class="primary">Complete assessment</button>'}<p id="completion-feedback"></p></section>
+      <section class="panel"><h2>Assessment identification</h2><p class="muted">These details are saved in this browser and included in your assessment JSON.</p>
+      <label for="company-name">Company name (required to submit)</label><input id="company-name" maxlength="160" value="${esc(session.company_name||'')}">
+      <label for="assessor-name">Assessor name (optional)</label><input id="assessor-name" maxlength="160" value="${esc(session.assessor_name||'')}">
+      <p class="muted">Submitting shares the assessment results and these details with the AIST team.</p><button id="submit-assessment" type="button">Submit assessment</button><p id="submit-feedback" role="status" aria-live="polite"></p></section>
       <form id="save-assessment" class="panel save-assessment"><h2>Save your assessment</h2>
       <label for="assessment-name">Assessment name</label><div class="save-name-row"><input id="assessment-name" name="assessment-name" required maxlength="160" value="${esc(nameDraft??session.assessment_name??M.defaultName(session))}" aria-describedby="save-feedback"><button class="primary" type="submit">Save assessment</button></div>
       <p id="save-feedback" role="status">Your answers are saved automatically in this browser. Saving a name updates this assessment.</p></form>
@@ -219,6 +223,19 @@
       <section class="pdf-only"><h2>Enablers to develop</h2><p>${report.partial ? 'Recommendations reflect the answered questions only.' : 'Recommendations reflect the reported gaps.'} Scores do not imply blocker closure.</p>
       ${V.enablerReport(report, catalog, new URL("../", location.href))}</section>`;
     on('#complete-assessment',()=>{try{M.completeAssessment(session,report,now());if(persist())results();else app.querySelector('#completion-feedback').textContent='Unable to save in this browser. Download your answers before closing.';}catch(e){app.querySelector('#completion-feedback').textContent=e.message;}});
+    for(const [selector,field] of [['#company-name','company_name'],['#assessor-name','assessor_name']]) app.querySelector(selector).oninput=e=>{session[field]=e.target.value;touch();};
+    on('#submit-assessment',async()=>{
+      const feedback=app.querySelector('#submit-feedback'),button=app.querySelector('#submit-assessment');
+      if(!session.company_name?.trim()){feedback.textContent='Enter the company name before submitting.';app.querySelector('#company-name').focus();return;}
+      if(!window.confirm('Submit this assessment? Your results, company name and optional assessor name will be shared with the AIST team.'))return;
+      button.disabled=true;feedback.textContent='Submitting assessment…';
+      try{
+        const payload=M.exportAnswers(catalog,session,now());
+        const result=await AssessmentSubmission.submit(payload);
+        feedback.textContent=result.duplicate?'This assessment was already submitted successfully.':'Assessment submitted successfully to the AIST team.';
+      }catch(error){feedback.textContent=`Submission failed: ${error.message||'Unable to reach the server.'} Your local answers are unchanged; please retry.`;}
+      finally{button.disabled=false;}
+    });
     const nameInput=app.querySelector('#assessment-name');
     nameInput.oninput=()=>{nameDraft=nameInput.value;nameInput.setCustomValidity('');};
     app.querySelector('#save-assessment').onsubmit=e=>{

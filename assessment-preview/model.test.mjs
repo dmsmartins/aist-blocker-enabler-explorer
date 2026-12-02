@@ -66,3 +66,12 @@ test('completed maturity export restores completion but a partial file cannot fa
   x.answers[0].maturity_level=null;x.answers[0].response_state='unanswered';
   assert.equal(M.restoreAnswers(c,x,'2026-12-02T10:00:00Z').completed_at,undefined);
 });
+test('identification round trips with partial and legacy backups',()=>{
+  const s=session();s.company_name='Empresa Á';s.assessor_name='Diogo';
+  const backup=M.exportAnswers(c,s,'2026-12-02T00:00:00Z');
+  const restored=M.restoreAnswers(c,backup,'2026-12-02T00:01:00Z');
+  assert.equal(restored.company_name,'Empresa Á');assert.equal(restored.assessor_name,'Diogo');
+  delete backup.company_name;delete backup.assessor_name;
+  const legacy=M.restoreAnswers(c,backup,'2026-12-02T00:01:00Z');
+  assert.equal(legacy.company_name,undefined);assert.equal(legacy.assessor_name,undefined);
+});
