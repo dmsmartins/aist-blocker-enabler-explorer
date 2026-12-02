@@ -26,3 +26,58 @@
 #aist-christmas-toggle[aria-pressed="false"] { opacity: .8; color: #52616e; background: #e7edf1; }
 #aist-christmas-toggle:focus-visible { outline: 3px solid #4777a3; outline-offset: 3px; }
 @media print { #aist-christmas-snow, #aist-christmas-toggle { display: none !important; } }
+
+/* A tiny garland along the upper edge of the navy navigation banner.
+   The decoration never occupies a grid cell or intercepts navigation. */
+[data-christmas-banner] > .aist-banner-lights {
+  position: absolute; inset: 0 0 auto; height: 15px;
+  pointer-events: none; user-select: none; overflow: hidden;
+  z-index: 1;
+}
+.aist-banner-lights-wire {
+  position: absolute; inset: 0; width: 100%; height: 9px;
+  pointer-events: none; opacity: .48;
+}
+.aist-banner-light {
+  position: absolute; left: var(--light-x); top: var(--light-y);
+  width: 5px; height: 7px; border-radius: 2px 2px 50% 50%;
+  color: var(--light-color);
+  background: currentColor;
+  box-shadow: 0 0 5px currentColor;
+  transform: translateX(-50%);
+  opacity: .8;
+}
+.aist-banner-light::before {
+  content: ''; position: absolute; left: 1px; right: 1px; top: -2px;
+  height: 3px; border-radius: 1px; background: #a4b8be;
+}
+.aist-banner-lights.is-animated .aist-banner-light {
+  animation: aist-banner-glow var(--light-duration) var(--light-delay) ease-in-out infinite;
+}
+@keyframes aist-banner-glow {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+#aist-lights-toggle {
+  position: fixed; left: calc(max(10px, env(safe-area-inset-left)) + 44px);
+  bottom: max(10px, env(safe-area-inset-bottom)); z-index: 91;
+  min-height: 36px; border: 1px solid #8799a6; border-radius: 18px;
+  padding: 0 10px; display: inline-flex; align-items: center; gap: 5px;
+  background: #f7fafc; color: #355873; box-shadow: 0 2px 8px #152b4624;
+  font: 600 11px/1 system-ui,sans-serif; cursor: pointer; touch-action: manipulation;
+}
+#aist-lights-toggle[aria-pressed="false"] { background: #e7edf1; color: #52616e; }
+#aist-lights-toggle:focus-visible { outline: 3px solid #4777a3; outline-offset: 3px; }
+#aist-lights-toggle .aist-lights-indicator {
+  width: 7px; height: 7px; border-radius: 50%; background: #c18a32;
+  box-shadow: 0 0 4px #d4a959;
+}
+#aist-lights-toggle[aria-pressed="false"] .aist-lights-indicator { background: #8799a6; box-shadow: none; }
+@media (max-width: 760px) {
+  .aist-banner-light { width: 4px; height: 6px; }
+  .aist-banner-light:nth-of-type(even) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aist-banner-lights.is-animated .aist-banner-light { animation: none; }
+}
+@media print { .aist-banner-lights, #aist-lights-toggle { display: none !important; } }
