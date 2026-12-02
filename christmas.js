@@ -52,74 +52,103 @@
   render();
 })();
 
-/* Christmas lights only on the explicitly marked Explorer navigation banner. */
+/* Seasonal garland; remove its whole DOM subtree when switched off. */
 (() => {
   'use strict';
   const banner = document.querySelector('[data-christmas-banner]');
   if (!banner || document.getElementById('aist-lights-toggle')) return;
   const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const key = 'aistSeasonalLights2026';
-  let animated = !preference.matches;
+  let enabled = !preference.matches;
   try {
-    if (sessionStorage.getItem(key) === 'off') animated = false;
+    if (sessionStorage.getItem(key) === 'off') enabled = false;
   } catch { /* Optional seasonal preference only. */ }
+  let garland = null;
 
-  const garland = document.createElement('div');
-  garland.className = 'aist-banner-lights';
-  garland.setAttribute('aria-hidden', 'true');
-  const ns = 'http://www.w3.org/2000/svg';
-  const wire = document.createElementNS(ns, 'svg');
-  wire.setAttribute('class', 'aist-banner-lights-wire');
-  wire.setAttribute('viewBox', '0 0 1000 9');
-  wire.setAttribute('preserveAspectRatio', 'none');
-  const cord = document.createElementNS(ns, 'path');
-  let d = 'M0 1';
-  for (let x = 0; x < 1000; x += 125) d += ' Q' + (x+62.5) + ' 8 ' + (x+125) + ' 1';
-  cord.setAttribute('d', d);
-  cord.setAttribute('fill', 'none');
-  cord.setAttribute('stroke', '#b0c1c8');
-  cord.setAttribute('stroke-width', '1');
-  cord.setAttribute('vector-effect', 'non-scaling-stroke');
-  wire.append(cord);
-  garland.append(wire);
-  const tones = ['#ffe2a0','#b9e6d3','#e9a1a1','#c4e3fa','#fff1d2'];
-  const count = 40;
-  for (let i=0; i<count; i++) {
-    const x = (i+.5)/count;
-    const t = (x*8)%1;
-    const bulb = document.createElement('span');
-    bulb.className = 'aist-banner-light';
-    bulb.style.setProperty('--light-x', (x*100)+'%');
-    bulb.style.setProperty('--light-y', (2+14*t*(1-t))+'px');
-    bulb.style.setProperty('--light-color', tones[(i*3)%tones.length]);
-    bulb.style.setProperty('--light-duration', (4+(i%5)*.8)+'s');
-    bulb.style.setProperty('--light-delay', (-i*.73)+'s');
-    garland.append(bulb);
+  // Each anchor is fixed to the banner. Uneven spans and cable tension
+  // produce a less mechanical shape; the lamps attach to the same curve.
+  const anchors = [0,96,238,349,510,624,790,886,1000];
+  const dips = [20,30,17,28,21,32,16,24];
+  const levels = [2,3,1,4,2,1,3,2,1];
+  const tones = [
+    ['#e5ad4f','#e5ad4f66'],['#eacb83','#eacb8377'],
+    ['#77ad96','#77ad9666'],['#d98a88','#d98a8866'],
+    ['#88b6d6','#88b6d666']
+  ];
+  function createGarland() {
+    const layer = document.createElement('div');
+    layer.className = 'aist-banner-lights';
+    layer.setAttribute('aria-hidden','true');
+    const ns = 'http://www.w3.org/2000/svg';
+    const wire = document.createElementNS(ns,'svg');
+    wire.setAttribute('class','aist-banner-lights-wire');
+    wire.setAttribute('viewBox','0 0 1000 34');
+    wire.setAttribute('preserveAspectRatio','none');
+    const cord = document.createElementNS(ns,'path');
+    let d='M0 '+levels[0];
+    for(let i=0;i<dips.length;i++) {
+      d+=' Q'+((anchors[i]+anchors[i+1])/2)+' '+dips[i]+' '+anchors[i+1]+' '+levels[i+1];
+    }
+    cord.setAttribute('d',d);
+    cord.setAttribute('fill','none');
+    cord.setAttribute('stroke','#35564a');
+    cord.setAttribute('stroke-opacity','.8');
+    cord.setAttribute('stroke-width','1.2');
+    cord.setAttribute('vector-effect','non-scaling-stroke');
+    wire.append(cord);
+    layer.append(wire);
+    for(let i=0;i<dips.length;i++) {
+      const positions = i%3===0 ? [.16,.43,.72,.91] : i%3===1 ? [.09,.29,.51,.77,.94] : [.19,.48,.83];
+      positions.forEach((t,j)=>{
+        const x=anchors[i]+(anchors[i+1]-anchors[i])*t;
+        const y=(1-t)*(1-t)*levels[i]+2*(1-t)*t*dips[i]+t*t*levels[i+1];
+        const drop=2+((i*3+j*5)%8);
+        const tone=tones[(i*2+j*3)%tones.length];
+        const bulb=document.createElement('span');
+        bulb.className='aist-banner-light';
+        bulb.style.setProperty('--light-x',(x/10)+'%');
+        bulb.style.setProperty('--light-y',(y+drop+3)+'px');
+        bulb.style.setProperty('--light-drop',drop+'px');
+        bulb.style.setProperty('--light-tilt',(((i*17+j*11)%25)-12)+'deg');
+        bulb.style.setProperty('--light-width',(6+((i+j)%3))+'px');
+        bulb.style.setProperty('--light-height',(9+((i*3+j)%4))+'px');
+        bulb.style.setProperty('--light-color',tone[0]);
+        bulb.style.setProperty('--light-halo',tone[1]);
+        bulb.style.setProperty('--light-duration',(4+((i+j)%5)*.8)+'s');
+        bulb.style.setProperty('--light-delay',(-i*.83-j*.61)+'s');
+        layer.append(bulb);
+      });
+    }
+    return layer;
   }
-  banner.append(garland);
-
-  const button = document.createElement('button');
-  button.id = 'aist-lights-toggle';
-  button.type = 'button';
-  button.setAttribute('aria-label', 'Christmas lights animation');
-  const indicator = document.createElement('span');
-  indicator.className = 'aist-lights-indicator';
+  const button=document.createElement('button');
+  button.id='aist-lights-toggle';
+  button.type='button';
+  button.setAttribute('aria-label','Christmas lights');
+  const indicator=document.createElement('span');
+  indicator.className='aist-lights-indicator';
   indicator.setAttribute('aria-hidden','true');
-  const label = document.createElement('span');
+  const label=document.createElement('span');
   button.append(indicator,label);
   document.body.append(button);
   function render() {
-    garland.classList.toggle('is-animated', animated && !document.hidden);
-    button.setAttribute('aria-pressed', String(animated));
-    label.textContent = animated ? 'Lights off' : 'Lights on';
-    button.title = animated ? 'Stop the Christmas lights animation' : 'Start the Christmas lights animation';
+    if(enabled) {
+      if(!garland) { garland=createGarland(); banner.append(garland); }
+      garland.classList.toggle('is-animated',!document.hidden&&!preference.matches);
+    } else if(garland) {
+      garland.remove();
+      garland=null;
+    }
+    button.setAttribute('aria-pressed',String(enabled));
+    label.textContent=enabled?'Lights off':'Lights on';
+    button.title=enabled?'Remove Christmas lights':'Show Christmas lights';
   }
-  button.addEventListener('click', () => {
-    animated = !animated;
-    try { sessionStorage.setItem(key,animated?'on':'off'); } catch { /* Optional. */ }
+  button.addEventListener('click',()=>{
+    enabled=!enabled;
+    try { sessionStorage.setItem(key,enabled?'on':'off'); } catch { /* Optional. */ }
     render();
   });
   document.addEventListener('visibilitychange',render);
-  preference.addEventListener?.('change',event=>{ if(event.matches){animated=false;render();} });
+  preference.addEventListener?.('change',event=>{ if(event.matches){enabled=false;render();} });
   render();
 })();
