@@ -76,10 +76,52 @@
   }
   function exportAnswers(c,s,timestamp) {
     const q=questionnaire(c,s);
-    return {schema_version:'1.0',exported_at:timestamp,assessment_id:s.assessment_id,assessment_name:s.assessment_name||'',assessment_type:s.assessment_type,mode:s.mode,catalog_version:s.catalog_version,questionnaire_version:s.questionnaire_version,completed_at:s.completed_at||null,answers:q.questions.map(question=>{
+    return {schema_version:'1.0',exported_at:timestamp,assessment_id:s.assessment_id,assessment_name:s.assessment_name||'',assessment_type:s.assessment_type,mode:s.mode,catalog_version:s.catalog_version,questionnaire_version:s.questionnaire_version,completed_at:s.completed_at||null,recovery:{current_step:s.current_step,created_at:s.created_at,maps_version:s.maps_version},answers:q.questions.map(question=>{
       const a=s.answers[question.question_id];
       return {question_id:question.question_id,question:question.text,blocker_ids:question.blocker_ids,maturity_level:a.score,response_state:a.response_state||(a.score!==null?'rated':a.applicability==='not_applicable'?'not_applicable':'unanswered'),evidence:a.evidence,not_applicable_reason:a.na_reason};
     })};
+  }
+  // Reconstruct from maturity answers only, using a trusted catalogue already available to the app.
+  function restoreAnswers(c, x, timestamp, id) {
+    assert(x && x.schema_version==='1.0' && Array.isArray(x.answers),'Unsupported assessment JSON.');
+    assert(x.catalog_version===c.catalog_version,'This backup uses a catalogue version that is not available in this browser.');
+    assert(!x.recovery || x.recovery.maps_version===c.maps_version,'The backup mapping version does not match the catalogue.');
+    const q=c.questionnaires.find(q=>q.assessment_type===x.assessment_type && q.mode===x.mode && q.questionnaire_version===x.questionnaire_version);
+    assert(q,'The questionnaire version is not available.');
+    assert(text(x.assessment_id)&&x.assessment_id.length<=100,'Invalid assessment ID.');
+    assert(x.assessment_name===undefined||typeof x.assessment_name==='string'&&x.assessment_name.length<=160,'Invalid assessment name.');
+    assert(x.answers.length===q.questions.length,'Invalid answer count.');
+    const rows=new Map();
+    for(const a of x.answers){
+      assert(a && typeof a.question_id==='string'&&!rows.has(a.question_id),'Invalid or duplicate question ID.');
+      rows.set(a.question_id,a);
+    }
+    const validDate=v=>typeof v==='string'&&v.length>=10&&Number.isFinite(Date.parse(v));
+    const s=create(c,q,id||x.assessment_id,validDate(x.recovery?.created_at)?x.recovery.created_at:validDate(x.exported_at)?x.exported_at:timestamp);
+    s.scoring_basis='self_report_preview';
+    if(x.assessment_name)s.assessment_name=x.assessment_name;
+    s.updated_at=timestamp;
+    for(const question of q.questions){
+      const a=rows.get(question.question_id);
+      assert(a && a.question===question.text && Array.isArray(a.blocker_ids) && JSON.stringify(a.blocker_ids)===JSON.stringify(question.blocker_ids),'Question or mapping does not match the catalogue.');
+      assert(a.maturity_level===null||Number.isInteger(a.maturity_level)&&a.maturity_level>=0&&a.maturity_level<=4,'Invalid maturity level.');
+      assert(['rated','not_applicable','dont_know','unanswered'].includes(a.response_state),'Invalid response state.');
+      assert((a.response_state==='rated')===(a.maturity_level!==null),'Maturity level does not match response state.');
+      assert(typeof a.evidence==='string'&&typeof a.not_applicable_reason==='string','Invalid response notes.');
+      Object.assign(s.answers[question.question_id],{
+        score:a.maturity_level,response_state:a.response_state,
+        applicability:a.response_state==='rated'?'applicable':a.response_state==='not_applicable'?'not_applicable':'undecided',
+        evidence:a.evidence,na_reason:a.not_applicable_reason,
+        all_blockers_not_applicable:a.response_state==='not_applicable'&&q.mode==='quick',
+        updated_at:timestamp
+      });
+    }
+    const firstUnanswered=q.questions.findIndex(question=>['unanswered','na_reason_missing'].includes(classify(s.answers[question.question_id],question,q.mode,true)));
+    const step=x.recovery?.current_step;
+    s.current_step=Number.isInteger(step)&&step>=0&&step<q.questions.length?step:firstUnanswered>=0?firstUnanswered:q.questions.length-1;
+    if(validDate(x.completed_at)&&q.questions.every(question=>['valid','not_applicable','information_gap'].includes(classify(s.answers[question.question_id],question,q.mode,true))))s.completed_at=x.completed_at;
+    validateAssessment(c,s);
+    return s;
   }
   function completeAssessment(s,r,timestamp) {
     assert(r.rows.every(row=>['valid','not_applicable','information_gap'].includes(row.status)), 'Please answer every question and complete required N/A reasons.');
@@ -146,6 +188,6 @@
     recommendations.sort((a,b)=>b.priority-a.priority||a.enabler_id-b.enabler_id);
     return {maturity_percent:denominator?100*numerator/denominator:null,numerator,denominator,completion:(counts.valid+counts.not_applicable)/q.questions.length,counts,rows,blockers,groups,recommendations,partial:counts.valid+counts.not_applicable<q.questions.length};
   }
-  root.AssessmentPreview={exportAnswers,completeAssessment,defaultName,displayName,nameAssessment,validate,key,create,continueExpert,classify,questionnaire,validateAssessment,report,weightOK};
+  root.AssessmentPreview={exportAnswers,restoreAnswers,completeAssessment,defaultName,displayName,nameAssessment,validate,key,create,continueExpert,classify,questionnaire,validateAssessment,report,weightOK};
 })(globalThis);
 

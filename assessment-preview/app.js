@@ -77,6 +77,33 @@
       go(next);
     } catch (e) { status.textContent = `Cannot open this saved evaluation: ${e.message}`; }
   }
+  function downloadAssessment() {
+    try {
+      const blob=new Blob([JSON.stringify(M.exportAnswers(catalog,session,now()),null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob), link=document.createElement('a');
+      link.href=url; link.download=`aist-assessment-${session.assessment_id}.json`; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    } catch (error) { status.textContent='Unable to download assessment: '+error.message; }
+  }
+  async function restoreAssessment(file, feedback) {
+    if(!file)return;
+    try {
+      if(file.size>5*1024*1024)throw Error('The JSON file is too large.');
+      const data=JSON.parse(await file.text());
+      const trusted=current.catalog_version===data?.catalog_version?current:Object.hasOwn(store.catalogs,data?.catalog_version)?store.catalogs[data.catalog_version]:null;
+      if(!trusted)throw Error('This catalogue version is not available. Your existing assessments have not been changed.');
+      M.validate(trusted);
+      const duplicate=store.sessions.some(s=>s.assessment_id===data.assessment_id);
+      const restored=M.restoreAnswers(trusted,data,now(),duplicate?crypto.randomUUID():undefined);
+      if(duplicate && !window.confirm('An assessment with this ID already exists. Restore the JSON as a separate copy and keep the original?'))return;
+      store.catalogs[trusted.catalog_version]=trusted;
+      store.sessions.push(restored);
+      const saved=persist();
+      session=restored;catalog=trusted;nameDraft=null;radarKind='stage_gate';
+      go(restored.completed_at?'results':'questions');
+      if(!saved)status.textContent='Assessment restored for this tab only. Browser storage is unavailable; keep the JSON backup.';
+      else status.textContent=duplicate?'Backup restored as a separate copy. Original kept.':'Assessment restored and saved in this browser.';
+    } catch(error) { feedback.textContent='Unable to restore: '+error.message; }
+  }
   function home() {
     const icon = scope => scope === 'company'
       ? '<path d="M4 21V7h10v14M14 11h6v10M8 11h2m-2 4h2M2 21h20M8 7V3h6v4"/>'
@@ -88,7 +115,11 @@
       <span class="scope-heading">${scope==='company'?'Assess your organisation':'Assess a specific project or initiative'}</span>
       <span class="scope-description">${scope==='company'?'Evaluate organisational maturity, capabilities and readiness to scale.':'Evaluate maturity, blockers and enablers for a specific project.'}</span><span class="scope-link">Choose assessment depth →</span></button>`).join('')}</div>
       ${store.sessions.length ? `<section class="panel"><h2>Your assessments</h2><div class="drafts">${store.sessions.map((s,i)=>`
-      <button class="${s.completed_at?'assessment-completed':''}" data-resume="${i}"><strong>${esc(M.displayName(s))}</strong><small>${esc(title(s))} · ${esc((s.completed_at||s.updated_at||s.created_at||'').slice(0,10))}${s.completed_at?' · Completed':' · In progress'}</small></button>`).join('')}</div></section>` : ''}`;
+      <button class="${s.completed_at?'assessment-completed':''}" data-resume="${i}"><strong>${esc(M.displayName(s))}</strong><small>${esc(title(s))} · ${esc((s.completed_at||s.updated_at||s.created_at||'').slice(0,10))}${s.completed_at?' · Completed':' · In progress'}</small></button>`).join('')}</div></section>` : ''}
+      <section class="panel"><h2>Restore an assessment</h2><p class="muted">Import a previously downloaded assessment JSON to recover your progress on this browser. Existing assessments are never overwritten.</p><div class="tools"><button id="restore-json" type="button">Restore assessment from JSON</button><input id="restore-file" type="file" accept=".json,application/json" hidden></div><p id="restore-feedback" role="status"></p></section>`;
+    const input=app.querySelector('#restore-file'), feedback=app.querySelector('#restore-feedback');
+    on('#restore-json',()=>input.click());
+    input.onchange=async()=>{const file=input.files[0];input.value='';feedback.textContent='';await restoreAssessment(file,feedback);};
     app.querySelectorAll('[data-scope]').forEach(b=>b.onclick=()=>{selectedScope=b.dataset.scope;go('depth');});
     app.querySelectorAll('[data-resume]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.resume);resume(i,store.sessions[i].assessment_name?'results':'questions');});
   }
@@ -107,7 +138,8 @@
     const question = q.questions[session.current_step], answer = session.answers[question.question_id];
     const progressCount = () => { const r=M.report(catalog,session,revisedData);return r.counts.valid+r.counts.not_applicable; };
     const answered = progressCount();
-    app.innerHTML = `<div class="tools"><button id="home">← Questionnaires</button><button id="results">Results</button></div>
+    app.innerHTML = `<div class="tools"><button id="home">← Questionnaires</button><button id="results">Results</button><button id="export-json" type="button">Download assessment JSON</button></div>
+      <p class="muted">Download your current answers at any time as a backup. You can restore the JSON from the questionnaire home page.</p>
       <p class="eyebrow">${esc(title(q))}</p>${session.assessment_name?`<p class="assessment-name">${esc(session.assessment_name)}</p>`:''}<progress max="${q.questions.length}" value="${answered}" aria-label="Questions answered"></progress>
       <section class="question"><p class="eyebrow">Question ${session.current_step + 1} of ${q.questions.length}</p><h2>${esc(question.text)}</h2>
       <div class="rating-control">
@@ -131,6 +163,7 @@
       </details>
       <div class="tools"><button id="previous" ${session.current_step === 0 ? 'disabled' : ''}>← Previous</button><button class="primary" id="next">${session.current_step === q.questions.length - 1 ? 'See results' : 'Next →'}</button></div></section>`;
     on('#home', () => go('home')); on('#results', () => go('results'));
+    on('#export-json', downloadAssessment);
     const slider=app.querySelector('#rating-slider');
     function chooseLevel(value) {
       const n=Number(value);
@@ -206,11 +239,7 @@
       const index=store.sessions.findIndex(s=>s.assessment_id===session.assessment_id);
       session=next; if(index>=0)store.sessions[index]=next;else store.sessions.push(next); persist(); go('questions');
     });
-    on('#export-json', () => {
-      const blob=new Blob([JSON.stringify(M.exportAnswers(catalog,session,now()),null,2)],{type:'application/json'});
-      const url=URL.createObjectURL(blob), link=document.createElement('a');
-      link.href=url; link.download=`aist-assessment-${session.assessment_id}.json`; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-    });
+    on('#export-json', downloadAssessment);
     on('#timeline', async () => {
       try {
         sessionStorage.setItem('aistQuestionnaireTimelineV1', JSON.stringify(V.timeline(catalog, report, session, revisedData)));

@@ -26,3 +26,43 @@ test('downloaded assessment restores exactly against its frozen catalogue',()=>{
 
 test('answer export contains maturity responses and excludes question ratings',()=>{const s=session();answer(s,0,3);s.answers[q.questions[0].question_id].review_comment='Private feedback';s.answers[q.questions[1].question_id].response_state='dont_know';const x=M.exportAnswers(c,s,'2026-11-23');assert.equal(x.answers[0].maturity_level,3);assert.equal(x.answers[0].question,q.questions[0].text);assert.equal(x.answers[1].response_state,'dont_know');assert.ok(!JSON.stringify(x).includes('Private feedback'));assert.ok(!JSON.stringify(x).includes('relevance'));assert.equal(x.answers.length,q.questions.length);});
 test('completion requires a response to every question',()=>{const s=session();s.scoring_basis='self_report_preview';assert.throws(()=>M.completeAssessment(s,M.report(c,s),'2026-11-23'));for(const a of Object.values(s.answers))Object.assign(a,{score:2,applicability:'applicable',response_state:'rated'});M.completeAssessment(s,M.report(c,s),'2026-11-23');assert.equal(s.completed_at,'2026-11-23');});
+
+test('partial maturity JSON round-trip preserves zero, unknown, N/A, notes and current question',()=>{
+  const s=session();s.scoring_basis='self_report_preview';s.assessment_name='Partial assessment';s.current_step=3;
+  const [a,b,d,e]=q.questions.map(question=>s.answers[question.question_id]);
+  Object.assign(a,{score:0,applicability:'applicable',response_state:'rated',evidence:'Partial evidence',review_comment:'Excluded feedback'});
+  Object.assign(b,{response_state:'dont_know',evidence:'Need more information'});
+  Object.assign(d,{applicability:'not_applicable',response_state:'not_applicable',na_reason:'Out of scope',all_blockers_not_applicable:true});
+  e.evidence='Draft note before rating';
+  const exported=JSON.parse(JSON.stringify(M.exportAnswers(c,s,'2026-12-02T09:00:00Z')));
+  assert.ok(!JSON.stringify(exported).includes('Excluded feedback'));
+  const restored=M.restoreAnswers(c,exported,'2026-12-02T10:00:00Z');
+  assert.equal(restored.assessment_id,s.assessment_id);
+  assert.equal(restored.current_step,3);
+  assert.equal(restored.assessment_name,s.assessment_name);
+  assert.equal(restored.completed_at,undefined);
+  assert.deepEqual(M.exportAnswers(c,restored,'2026-12-02T09:00:00Z').answers,exported.answers);
+  assert.equal(M.report(c,restored).maturity_percent,M.report(c,s).maturity_percent);
+  assert.equal(M.restoreAnswers(c,exported,'2026-12-02T10:00:00Z','copy').assessment_id,'copy');
+});
+test('legacy answer exports without recovery metadata remain importable',()=>{
+  const s=session();answer(s,0,3);const x=M.exportAnswers(c,s,'2026-11-23');
+  delete x.recovery;const restored=M.restoreAnswers(c,x,'2026-12-02T10:00:00Z');
+  assert.equal(restored.current_step,1);assert.equal(restored.answers[q.questions[0].question_id].score,3);
+});
+test('invalid backups fail without modifying trusted catalogue or existing sessions',()=>{
+  const s=session(),x=M.exportAnswers(c,s,'2026-12-02T09:00:00Z');
+  const before=JSON.stringify(s),catalogBefore=JSON.stringify(c);
+  for(const mutate of [v=>v.catalog_version='unknown',v=>v.answers.pop(),v=>v.answers[1].question_id=v.answers[0].question_id,v=>v.answers[0].maturity_level=5,v=>v.answers[0].question='changed',v=>v.answers[0].blocker_ids=[],v=>v.answers[0].response_state='rated']){
+    const bad=structuredClone(x);mutate(bad);assert.throws(()=>M.restoreAnswers(c,bad,'2026-12-02T10:00:00Z'));
+  }
+  assert.equal(JSON.stringify(s),before);assert.equal(JSON.stringify(c),catalogBefore);
+});
+test('completed maturity export restores completion but a partial file cannot falsely complete',()=>{
+  const s=session();s.scoring_basis='self_report_preview';for(const a of Object.values(s.answers))Object.assign(a,{score:2,applicability:'applicable',response_state:'rated'});
+  M.completeAssessment(s,M.report(c,s),'2026-12-02T09:00:00Z');
+  const x=M.exportAnswers(c,s,'2026-12-02T09:00:00Z');
+  assert.equal(M.restoreAnswers(c,x,'2026-12-02T10:00:00Z').completed_at,s.completed_at);
+  x.answers[0].maturity_level=null;x.answers[0].response_state='unanswered';
+  assert.equal(M.restoreAnswers(c,x,'2026-12-02T10:00:00Z').completed_at,undefined);
+});
