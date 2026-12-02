@@ -88,3 +88,6 @@
   .aist-banner-lights.is-animated .aist-banner-light { animation: none; }
 }
 @media print { .aist-banner-lights, #aist-lights-toggle { display: none !important; } }
+
+/* Leave room for the garland above the timeline and community filters. */
+#root:has(.aist-banner-lights) .explorer-filters { padding-top: 32px; }
