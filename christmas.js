@@ -55,8 +55,8 @@
 /* Seasonal garland; remove its whole DOM subtree when switched off. */
 (() => {
   'use strict';
-  const banner = document.querySelector('[data-christmas-banner]');
-  if (!banner || document.getElementById('aist-lights-toggle')) return;
+  if (document.getElementById('aist-lights-toggle')) return;
+  let banner = null;
   const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const key = 'aistSeasonalLights2026';
   let enabled = !preference.matches;
@@ -130,10 +130,25 @@
   indicator.setAttribute('aria-hidden','true');
   const label=document.createElement('span');
   button.append(indicator,label);
-  document.body.append(button);
+  function findBanner() {
+    return document.querySelector('[data-christmas-banner], header.topbar, header.site-header, body > header');
+  }
+  function attachBanner() {
+    const next = findBanner();
+    if (!next) return;
+    if (banner !== next) {
+      if (garland) garland.remove();
+      garland = null;
+      banner = next;
+      banner.setAttribute('data-christmas-banner', '');
+      if (getComputedStyle(banner).position === 'static') banner.classList.add('aist-christmas-anchor');
+    }
+    if (!button.isConnected) document.body.append(button);
+    render();
+  }
   function render() {
-    if(enabled) {
-      if(!garland) { garland=createGarland(); banner.append(garland); }
+    if(enabled && banner?.isConnected) {
+      if(!garland || garland.parentNode !== banner) { garland=createGarland(); banner.append(garland); }
       garland.classList.toggle('is-animated',!document.hidden&&!preference.matches);
     } else if(garland) {
       garland.remove();
@@ -150,5 +165,11 @@
   });
   document.addEventListener('visibilitychange',render);
   preference.addEventListener?.('change',event=>{ if(event.matches){enabled=false;render();} });
-  render();
+  // React-based pages create or replace their header after this script starts.
+  // Ignore unrelated mutations while the current banner and garland remain intact.
+  const observer = new MutationObserver(() => {
+    if (!banner?.isConnected || !button.isConnected || (enabled && garland?.parentNode !== banner)) attachBanner();
+  });
+  observer.observe(document.body, {childList:true, subtree:true});
+  attachBanner();
 })();

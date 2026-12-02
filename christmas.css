@@ -28,6 +28,7 @@
 @media print { #aist-christmas-snow, #aist-christmas-toggle { display: none !important; } }
 
 /* Irregular draped garland, suspended from the lower edge of the navy banner. */
+.aist-christmas-anchor { position: relative; }
 [data-christmas-banner] > .aist-banner-lights {
   position: absolute; top: calc(100% - 5px); left: 0; right: 0; height: 43px;
   pointer-events: none; user-select: none; overflow: hidden;
