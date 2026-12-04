@@ -2,7 +2,15 @@
 
 **Experimental — Draft Methodology v0.1 — Subject to AIST Group Review.**
 
-This branch contains a draft methodology workbook, a reproducible data export and a pure decision engine. It does not contain a Project Record Card interface, persistent storage, document upload or a formal gate-approval system. The computed status is decision support, not gate approval. No project data is submitted to GitHub by this engine.
+This branch contains the draft methodology workbook, data export, decision engine and Project Record Card interface. The computed status is decision support, not gate approval. There is no document upload, user authentication or multi-user backend; no project data is submitted to GitHub.
+
+## Use the interface
+
+Serve the repository root with `python -m http.server 8000`, then open `http://localhost:8000/project-readiness/`. The Explorer's Maturity Assessment page also links to the Project Record Card. Create a project, associate a compatible Expert Project Assessment from this browser or import its JSON, and select a Stage Gate. Use the blocker panels to review evidence references and dependencies; gate actions, exceptions and formal decisions are separate. A non-AI project is experimental and the AI criteria have not been validated for it.
+
+Projects, snapshots and review records are stored in browser `localStorage` under `aistProjectReadinessDraftV1`, separate from assessment drafts. Assessments are copied into immutable project snapshots; associating the same UUID with changed answers creates a new snapshot. Repeated reviews and formal decisions retain history. Export the Project Record Card JSON for backup or transfer, and import it on another device. Importing an existing project ID creates a separate project copy rather than overwriting the original. Backups and browser storage may contain confidential project details and evidence references; users should store and share them only through their organisation's approved channels. The app does not upload those records or the referenced documents.
+
+Use **Load demonstration** to create a fictional project in browser storage. Its data is synthetic and clearly labelled. Gate readiness, decision records and exceptions remain experimental and are not approvals.
 
 ## Source and generation
 
@@ -31,7 +39,7 @@ Import `assessProjectGate` from `engine.mjs`. It takes `(readinessData, expertAs
 
 `Carry_Forward = Yes` currently applies the same minimum and mandatory flag at every later gate, including G5, until superseded by a later explicit source association. `No` limits it to the mapped gate. This is a conservative draft and requires review for retirement; the current Master contains only one explicit gate per blocker and the exporter deliberately rejects additions outside that mapping. The matrix shows explicit associations; the engine derives carried requirements without modifying them.
 
-Evidence is declarative. `record.evidenceRecords` holds local references, not documents. An accepted item alone is insufficient: an accepted set review must explicitly declare sufficiency at the required level and bind the assessment revision, question criteria, observed and required maturity, methodology revision and current `evidenceSignature(records)`. The reviewer and real ISO review date are required. The helper computes a deterministic local snapshot string, which can include sensitive reference text; keep the entire project record local and do not send it to the public site repository. A different evidence item, assessment answer, criteria, required level or methodology revision invalidates the previous review.
+Evidence is declarative. `record.evidenceRecords` holds local references, not documents. An accepted item alone is insufficient: an accepted set review must explicitly declare sufficiency at the required level and bind the assessment revision, question criteria, observed and required maturity, methodology revision and current `evidenceSignature(records)`. The reviewer and real ISO review date are required. The helper computes a compact deterministic change detector; it is not cryptographic authentication. Keep the entire project record local and do not send it to the public site repository. A different evidence item, assessment answer, criteria, required level or methodology revision invalidates the previous review.
 
 `assessmentSignature(assessment)` produces the assessment-revision identity from the UUID, questionnaire version and sorted response content. It must be stored with each evidence-set review, dependency review, gate-action review and exception. Reusing an assessment UUID with changed answers is therefore not treated as the same revision. Reviewers must explicitly re-evaluate stale decisions.
 
@@ -41,13 +49,14 @@ Each source gate action is presented as an additional item. Until the group has 
 
 Exceptions in `record.exceptions` are keyed by issue (`blocker:<id>`, `dependency:<id>` or `action:<id>`). They must contain the same version bindings, `issueId`, `accepted: true`, `decisionMaker`, an ISO `date`, and `rationale`. An N/A response needs its own reason; a mandatory N/A also needs an accepted exception. The prototype uses precedence: unexcepted known failure → **Not ready**; otherwise missing information → **Insufficient information**; otherwise accepted exceptions → **Conditionally ready**; otherwise **Ready**. No mandatory blockers means insufficient information. A nonblocking outstanding dependency remains visible as an alert.
 
-These record objects are an internal prototype contract. They are not yet a persistent, validated Project Record Card or a finished import/export format.
+These record objects are an experimental local prototype contract. JSON exports retain the project metadata, assessment snapshots, evidence and reviews, optional actions and formal gate decisions. They are not a multi-user audit trail or document-management system.
 
 ## Tests
 
 ```bash
 python -m unittest discover -s tools/project-readiness -p 'test_*.py' -v
 node project-readiness/engine.test.mjs
+node project-readiness/project-model.test.mjs
 node --test --test-isolation=none readiness.test.mjs dependencies.test.mjs stage-dependencies.test.mjs validation.test.mjs
 ```
 

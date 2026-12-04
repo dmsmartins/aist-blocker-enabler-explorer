@@ -4,6 +4,14 @@
 const maturity = n => Number.isInteger(n) && n >= 0 && n <= 4;
 const nonempty = s => typeof s === 'string' && s.trim().length > 0;
 const validDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s ?? '') && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0,10)===s;
+// Compact deterministic change detector, not a cryptographic signature or an
+// authentication mechanism. Avoid copying sensitive text into every review.
+function revisionOf(text) {
+  let a=1779033703,b=3144134277,c=1013904242,d=2773480762;
+  for(let i=0;i<text.length;i++) {const k=text.charCodeAt(i);a=b^Math.imul(a^k,597399067);b=c^Math.imul(b^k,2869860233);c=d^Math.imul(c^k,951274213);d=a^Math.imul(d^k,2716044179);}
+  a=Math.imul(c^(a>>>18),597399067);b=Math.imul(d^(b>>>22),2869860233);c=Math.imul(a^(c>>>17),951274213);d=Math.imul(b^(d>>>19),2716044179);
+  return 'r1-'+[a^b^c^d,b^a,c^a,d^a].map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+}
 
 export function evaluateBlocker({required, observed, applicable = true, naReason, evidence}) {
   if (!required) return {status:'Not required for gate', gap:null};
@@ -80,7 +88,7 @@ export function evidenceSignature(records) {
       maturityLevelSupported:r.maturityLevelSupported, status:r.status, reviewer:r.reviewer ?? '',
       reviewDate:r.reviewDate ?? '', comments:r.comments ?? ''};
   }).sort((a,b)=>a.id.localeCompare(b.id));
-  return JSON.stringify(normalized);
+  return revisionOf(JSON.stringify(normalized));
 }
 
 /** Bind an evidence-set declaration to the assessed question and required
@@ -107,10 +115,10 @@ function versioned(review,ctx) {
 /** Snapshot all assessment responses used by the decision, including N/A
  * reasons and legacy evidence text. Same UUID with changed answers is a new revision. */
 export function assessmentSignature(assessment) {
-  return JSON.stringify({assessmentId:assessment.assessment_id,questionnaireVersion:assessment.questionnaire_version,
+  return revisionOf(JSON.stringify({assessmentId:assessment.assessment_id,questionnaireVersion:assessment.questionnaire_version,
     answers:assessment.answers.map(a=>({questionId:a.question_id,blockerIds:a.blocker_ids,
       level:a.maturity_level ?? null,state:a.response_state ?? null,naReason:a.not_applicable_reason ?? '',
-      evidence:a.evidence ?? ''})).sort((a,b)=>a.questionId.localeCompare(b.questionId))});
+      evidence:a.evidence ?? ''})).sort((a,b)=>a.questionId.localeCompare(b.questionId))}));
 }
 
 function gateException(exceptions,id,ctx) {
