@@ -15,6 +15,7 @@ on:
       - 'tools/quick_check.py'
       - 'stakeholder-challenge.html'
       - 'stakeholder-challenge/**'
+      - 'project-readiness/**'
       - '.github/workflows/lean-validation.yml'
   workflow_dispatch:
 
@@ -42,6 +43,8 @@ jobs:
         run: node --test --test-isolation=none readiness.test.mjs dependencies.test.mjs stage-dependencies.test.mjs validation.test.mjs
       - name: Revised dependency paths
         run: node --test --test-isolation=none timeline/dependency-source.test.mjs assessment-preview/revised-dependencies.test.mjs
+      - name: Project readiness tests
+        run: node --test --test-isolation=none project-readiness/overview.test.mjs project-readiness/engine.test.mjs project-readiness/project-model.test.mjs
       - name: Stakeholder Challenge tests
         run: node --test stakeholder-challenge/model.test.mjs stakeholder-challenge/api.test.mjs
       - name: Questionnaire review, guidance and community tests
