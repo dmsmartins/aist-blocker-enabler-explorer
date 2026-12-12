@@ -839,6 +839,16 @@ body:has(.community-page){height:100dvh;display:flex;flex-direction:column;overf
 
   <link rel="stylesheet" href="./christmas.css?v=20261202-all-pages-2">
   <script src="./christmas.js?v=20261202-all-pages" defer></script>
+<style>
+.intro-film .video-toggle { grid-template-columns: 1fr 1.35fr; margin:0 0 14px; }
+.video-toggle button { min-height:44px; }
+.video-frame { position:relative; }
+.video-frame video { width:100%; aspect-ratio:16/9; display:block; border-radius:12px; background:#081a2e; }
+.video-play { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:54px; height:54px; border-radius:50%; background:#063457; color:white; border:2px solid white; box-shadow:0 3px 14px #001c3940; padding:0 0 0 4px; cursor:pointer; font-size:21px; }
+.video-play:hover,.video-play:focus-visible { background:#0074be; }
+.video-link { white-space:nowrap; color:#086da7; }
+.intro-film .film-footer { gap:12px; flex-wrap:wrap; }
+</style>
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true" width="0" height="0">
@@ -1035,18 +1045,18 @@ function renderHome() {
           </div>
         </div>
         <div class="hero-visual"><div class="intro-film" aria-label="How to use the Explorer">
-          <div class="film-top"><span class="film-kicker">A GUIDED WAY IN</span><span class="film-example">ILLUSTRATIVE EXAMPLE</span></div>
-          <div class="film-steps" role="group" aria-label="Explore the three steps">
-            <button type="button" data-film-step="0" aria-pressed="true"><span>01</span> Assess</button>
-            <button type="button" data-film-step="1" aria-pressed="false"><span>02</span> Timeline</button>
-            <button type="button" data-film-step="2" aria-pressed="false"><span>03</span> Explore</button>
+          <div class="film-steps video-toggle" role="group" aria-label="Choose a video">
+            <button type="button" data-video="guide" aria-pressed="true">Instructions</button>
+            <button type="button" data-video="overview" aria-pressed="false">What is the Explorer?</button>
           </div>
-          <div class="film-stage" aria-live="off">
-            <div class="film-scene" data-scene="0"><div class="scene-heading"><span class="scene-dot"></span> COMPANY ASSESSMENT</div><div class="scene-question">How ready are you to scale AI?</div><p>Reflect on your organisation's current capabilities.</p><div class="scene-choice"><span class="choice-icon">✓</span><span>Answer the questions</span><span class="choice-count">1 / 15</span></div><div class="scene-result"><span>YOUR SCALABILITY PROFILE</span><div class="scene-bars"><i></i><i></i><i></i><i></i><i></i></div><small>See where to focus</small></div></div>
-            <div class="film-scene" data-scene="1" hidden><div class="scene-heading"><span class="scene-dot"></span> FOLLOW YOUR RESULTS</div><div class="scene-question">See the bigger picture.</div><p>Follow your assessment through the AI lifecycle.</p><div class="scene-track"><span>ALIGN</span><span>DESIGN</span><span>BUILD</span><span>DEPLOY</span><span>OPERATE</span></div><div class="scene-marker"><span>●</span><div><strong>Find where challenges appear</strong><small>Understand them in context</small></div></div></div>
-            <div class="film-scene" data-scene="2" hidden><div class="scene-heading"><span class="scene-dot"></span> EXPLORE CONNECTIONS</div><div class="scene-question">From insight to action.</div><p>Investigate how blockers connect to enablers.</p><div class="scene-network"><div><small>BLOCKER</small><strong>A challenge to scale</strong></div><span aria-hidden="true">→</span><div><small>ENABLER</small><strong>A way forward</strong></div></div><div class="scene-caption">Explore dependencies, context and practical actions.</div></div>
+          <div class="video-frame">
+            <video controls playsinline preload="none" aria-label="AI Scalability Explorer in 60 seconds"
+              poster="assets/videos/guide.jpg" src="assets/videos/guide.mp4"></video>
+            <button type="button" class="video-play" aria-label="Play instructions">▶</button>
           </div>
-          <div class="film-footer"><span>See how it works</span><button type="button" class="film-pause" aria-label="Pause animation">Pause <span aria-hidden="true">Ⅱ</span></button></div>
+          <div class="film-footer"><span class="video-title" aria-live="polite">AI Scalability Explorer in 60 seconds</span>
+            <a class="video-link" href="assets/videos/guide.mp4" target="_blank" rel="noopener">Open video ↗</a>
+          </div>
         </div></div>
       </div>
     </section>
@@ -1064,30 +1074,27 @@ function renderHome() {
 }
 function mountIntroFilm() {
   const film = app.querySelector('.intro-film');
-  if (!film) return;
-  const steps = [...film.querySelectorAll('[data-film-step]')];
-  const scenes = [...film.querySelectorAll('[data-scene]')];
-  const pause = film.querySelector('.film-pause');
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let current = 0, playing = !reduced.matches;
-  function show(index) {
-    current = index;
-    scenes.forEach((scene,i)=>{ scene.hidden=i!==index; });
-    steps.forEach((step,i)=>step.setAttribute('aria-pressed',String(i===index)));
-  }
-  function updatePause() {
-    pause.textContent = playing ? 'Pause Ⅱ' : 'Play ▶';
-    pause.setAttribute('aria-label',playing ? 'Pause animation' : 'Play animation');
-  }
-  steps.forEach((button,i)=>button.addEventListener('click',()=>{playing=false;show(i);updatePause();}));
-  pause.addEventListener('click',()=>{playing=!playing;updatePause();});
-  const onMotionChange=()=>{if(reduced.matches){playing=false;updatePause();}};
-  reduced.addEventListener?.('change',onMotionChange);
-  show(0); updatePause();
-  const timer=setInterval(()=>{
-    if (!film.isConnected) { clearInterval(timer); reduced.removeEventListener?.('change',onMotionChange); return; }
-    if (playing && !document.hidden && !film.contains(document.activeElement)) show((current+1)%scenes.length);
-  },6000);
+  const video = film.querySelector('video');
+  const play = film.querySelector('.video-play');
+  const options = film.querySelectorAll('[data-video]');
+  function hidePlay() { play.hidden = true; }
+  video.addEventListener('play', hidePlay);
+  video.addEventListener('error', hidePlay);
+  play.onclick = () => video.play().catch(hidePlay);
+  options.forEach(button => button.onclick = () => {
+    if (button.getAttribute('aria-pressed') === 'true') return;
+    video.pause();
+    const id = button.dataset.video;
+    const title = id === 'guide' ? 'AI Scalability Explorer in 60 seconds' : 'What is the AI Scalability Explorer? · 1:30';
+    options.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    video.poster = 'assets/videos/' + id + '.jpg';
+    video.src = 'assets/videos/' + id + '.mp4';
+    video.setAttribute('aria-label', title);
+    film.querySelector('.video-title').textContent = title;
+    film.querySelector('.video-link').href = video.src;
+    play.setAttribute('aria-label', 'Play ' + button.textContent);
+    play.hidden = false;
+  });
 }
 function entryCard(title, text, link, action, symbol) {
   return `<button class="entry-card" data-entry="${action}"><div class="entry-icon">${symbol}</div><h3>${title}</h3><p>${text}</p><span class="card-link">${link} →</span></button>`;
