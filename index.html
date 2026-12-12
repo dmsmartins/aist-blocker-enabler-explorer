@@ -1087,8 +1087,9 @@ function mountIntroFilm() {
     const id = button.dataset.video;
     const title = id === 'guide' ? 'AI Scalability Explorer in 60 seconds' : 'What is the AI Scalability Explorer? · 1:30';
     options.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-    video.poster = 'assets/videos/' + id + '.jpg';
-    video.src = 'assets/videos/' + id + '.mp4';
+    const version = id === 'overview' ? '?v=3' : '';
+    video.poster = 'assets/videos/' + id + '.jpg' + version;
+    video.src = 'assets/videos/' + id + '.mp4' + version;
     video.setAttribute('aria-label', title);
     film.querySelector('.video-title').textContent = title;
     film.querySelector('.video-link').href = video.src;
