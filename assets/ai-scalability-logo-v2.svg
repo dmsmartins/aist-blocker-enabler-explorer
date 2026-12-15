@@ -1,22 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="AI Scalability Explorer">
-  <defs>
-    <linearGradient id="g1" x1="16" y1="82" x2="67" y2="13" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#0a55c7"/>
-      <stop offset=".52" stop-color="#0d8ee9"/>
-      <stop offset="1" stop-color="#29e6df"/>
-    </linearGradient>
-    <linearGradient id="g2" x1="8" y1="60" x2="90" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1261d0"/>
-      <stop offset=".48" stop-color="#0799e8"/>
-      <stop offset="1" stop-color="#39e8d5"/>
-    </linearGradient>
-    <linearGradient id="g3" x1="58" y1="20" x2="79" y2="12" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#0960d5"/>
-      <stop offset="1" stop-color="#25e7e3"/>
-    </linearGradient>
-  </defs>
-  <path d="M8 69c12 8 30 11 47 8 17-3 29-10 35-18-4 15-18 26-36 30C36 93 17 86 8 69Z" fill="url(#g2)"/>
-  <path d="M13 62c7-12 21-18 38-18-15 2-27 7-34 15 7 6 17 9 28 9-14 2-26 0-32-6Z" fill="url(#g2)" opacity=".94"/>
-  <path d="M15 83c15-7 28-17 38-31 7-10 12-20 15-31l10 9c-3 14-9 27-18 38-11 13-26 20-45 15Z" fill="url(#g1)"/>
-  <path d="M58 23 79 7l1 27-9-8-13-3Z" fill="url(#g3)"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="58 30 732 640" role="img" aria-label="AI Scalability Explorer"><defs>
+<linearGradient id="rail" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#0363d5"/><stop offset=".53" stop-color="#009aff"/><stop offset="1" stop-color="#00ebe0"/></linearGradient>
+<linearGradient id="arc" x1="0" y1=".9" x2="1" y2=".2"><stop stop-color="#046ceb"/><stop offset=".64" stop-color="#00b6f5"/><stop offset="1" stop-color="#00e0dc"/></linearGradient>
+<filter id="halo" x="-400%" y="-400%" width="900%" height="900%"><feGaussianBlur stdDeviation="11"/></filter>
+</defs>
+<path fill="url(#arc)" d="M92 638 C96 466 424 362 710 475 C478 426 226 503 92 638Z"/>
+<path fill="url(#rail)" d="M264 406 Q313 321 493 306 L486 325 Q354 348 264 406Z"/>
+<path fill="#00d9d6" d="M507 305 Q558 304 616 311 Q555 312 500 323Z"/>
+<path fill="url(#rail)" fill-rule="evenodd" d="M173 455 C64 415 235 215 456 180 C576 161 697 148 756 62 C703 156 586 184 464 220 C317 263 186 350 173 455Z M186 367 C245 274 357 215 460 194 C548 176 628 163 694 123 C622 171 544 182 462 203 C355 230 239 294 186 367Z"/></svg>

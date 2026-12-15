@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="58 30 732 640" role="img" aria-label="AI Scalability Explorer"><style>@media (prefers-reduced-motion: reduce){#pulse{display:none}}</style><defs>
+<linearGradient id="rail" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#0363d5"/><stop offset=".53" stop-color="#009aff"/><stop offset="1" stop-color="#00ebe0"/></linearGradient>
+<linearGradient id="arc" x1="0" y1=".9" x2="1" y2=".2"><stop stop-color="#046ceb"/><stop offset=".64" stop-color="#00b6f5"/><stop offset="1" stop-color="#00e0dc"/></linearGradient>
+<filter id="halo" x="-400%" y="-400%" width="900%" height="900%"><feGaussianBlur stdDeviation="11"/></filter>
+</defs>
+<path fill="url(#arc)" d="M92 638 C96 466 424 362 710 475 C478 426 226 503 92 638Z"/>
+<path fill="url(#rail)" d="M264 406 Q313 321 493 306 L486 325 Q354 348 264 406Z"/>
+<path fill="#00d9d6" d="M507 305 Q558 304 616 311 Q555 312 500 323Z"/>
+<path fill="url(#rail)" fill-rule="evenodd" d="M173 455 C64 415 235 215 456 180 C576 161 697 148 756 62 C703 156 586 184 464 220 C317 263 186 350 173 455Z M186 367 C245 274 357 215 460 194 C548 176 628 163 694 123 C622 171 544 182 462 203 C355 230 239 294 186 367Z"/><g id="pulse" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.13;.20;.63;.71;1" dur="4s" repeatCount="indefinite"/>
+<animateMotion path="M157 422 C169 345 299 240 456 202 S696 144 756 62" dur="4s" keyPoints="0;0;1;1" keyTimes="0;.13;.71;1" calcMode="linear" rotate="auto" repeatCount="indefinite"/>
+<ellipse rx="46" ry="15" fill="#53ffff" filter="url(#halo)"/><ellipse rx="25" ry="3" fill="#adffff"/><circle r="7" fill="white"/></g></svg>
